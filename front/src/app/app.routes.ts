@@ -5,6 +5,7 @@ import { AdminLogs } from './admin/logs/logs';
 import { AdminPagos } from './admin/pagos/pagos';
 import { AdminIndice } from './admin/indice/indice';
 import { AdminPermisos } from './admin/permisos/permisos';
+import { AdminSeguimientoDemo } from './admin/seguimiento-demo/seguimiento-demo';
 import { AdminSolicitudes } from './admin/solicitudes/solicitudes';
 import { ListaCompraAdmin } from './admin/lista-compra/lista-compra-admin';
 import { ListaCompraAdminEvento } from './admin/lista-compra/lista-compra-admin-evento';
@@ -134,6 +135,13 @@ export const routes: Routes = [
       {
         path: 'administracion/logs',
         component: AdminLogs,
+        canActivate: [perfilCompletoGuard],
+      },
+      // Seguimiento de la cuenta demo: cualquier admin/superadmin; el componente
+      // rebota a /panel si no lo eres.
+      {
+        path: 'administracion/seguimiento-demo',
+        component: AdminSeguimientoDemo,
         canActivate: [perfilCompletoGuard],
       },
     ],

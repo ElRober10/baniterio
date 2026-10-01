@@ -18,6 +18,7 @@ import com.baniterio.api.identidad.TelefonoAutorizado;
 import com.baniterio.api.identidad.TelefonoAutorizadoRepository;
 import com.baniterio.api.identidad.Usuario;
 import com.baniterio.api.identidad.UsuarioRepository;
+import com.baniterio.api.logs.SesionDemoService;
 import com.baniterio.api.push.Audiencia;
 import com.baniterio.api.push.AvisoPushEvent;
 import org.springframework.context.ApplicationEventPublisher;
@@ -63,12 +64,14 @@ public class AuthService {
     private final PenaPilotoService pena;
     private final ServicioPermisos servicioPermisos;
     private final ApplicationEventPublisher eventos;
+    private final SesionDemoService sesionDemo;
     private final String telefonoFundador;
 
     public AuthService(TelefonoAutorizadoRepository telefonosAutorizados, UsuarioRepository usuarios,
                        MembresiaRepository membresias, PasswordEncoder passwordEncoder, AppProperties props,
                        JwtService jwtService, SolicitudIngresoRepository solicitudes, PenaPilotoService pena,
-                       ServicioPermisos servicioPermisos, ApplicationEventPublisher eventos) {
+                       ServicioPermisos servicioPermisos, ApplicationEventPublisher eventos,
+                       SesionDemoService sesionDemo) {
         this.telefonosAutorizados = telefonosAutorizados;
         this.usuarios = usuarios;
         this.membresias = membresias;
@@ -78,6 +81,7 @@ public class AuthService {
         this.pena = pena;
         this.servicioPermisos = servicioPermisos;
         this.eventos = eventos;
+        this.sesionDemo = sesionDemo;
         this.telefonoFundador = props.identidad().telefonoFundador();
     }
 
@@ -127,6 +131,9 @@ public class AuthService {
                 .orElseThrow(CredencialesInvalidasException::new);
 
         boolean esDemo = TELEFONO_DEMO.equals(usuario.getTelefono());
+        if (esDemo) {
+            sesionDemo.registrarEntrada(usuario.getId());
+        }
         String token = jwtService.generar(usuario.getId(), usuario.isEsSuperadmin(), esDemo);
         UsuarioResponse dto = UsuarioResponse.de(usuario,
                 servicioPermisos.rolDe(usuario.getId()),

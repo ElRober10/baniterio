@@ -18,6 +18,8 @@ import org.springframework.security.web.authentication.WebAuthenticationDetailsS
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import com.baniterio.api.logs.SesionDemoService;
+
 /**
  * Filtro que se ejecuta ANTES que los controladores en cada petición HTTP.
  *
@@ -50,9 +52,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             Set.of(HttpMethod.GET.name(), HttpMethod.HEAD.name(), HttpMethod.OPTIONS.name());
 
     private final JwtService jwtService;
+    private final SesionDemoService sesionDemo;
 
-    public JwtAuthenticationFilter(JwtService jwtService) {
+    public JwtAuthenticationFilter(JwtService jwtService, SesionDemoService sesionDemo) {
         this.jwtService = jwtService;
+        this.sesionDemo = sesionDemo;
     }
 
     @Override
@@ -75,10 +79,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             });
         }
 
-        if (principal.map(UsuarioPrincipal::esDemo).orElse(false)
-                && !METODOS_LECTURA.contains(request.getMethod())) {
-            response.setStatus(HttpStatus.FORBIDDEN.value());
-            return;
+        if (principal.isPresent() && principal.get().esDemo()) {
+            if (!METODOS_LECTURA.contains(request.getMethod())) {
+                response.setStatus(HttpStatus.FORBIDDEN.value());
+                return;
+            }
+            sesionDemo.registrarActividad(principal.get().id());
         }
         chain.doFilter(request, response);
     }

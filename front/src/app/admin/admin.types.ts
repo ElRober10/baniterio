@@ -99,3 +99,18 @@ export interface LogEventoPagina {
   pagina: number;
   tamano: number;
 }
+
+/** Fila de `GET /api/v1/sesiones-demo` (ver back `com.baniterio.api.logs.dto.SesionDemoDto`). */
+export interface SesionDemo {
+  id: number;
+  inicio: string;
+  ultimaActividad: string;
+  segundosNavegando: number;
+}
+
+export interface SesionDemoPagina {
+  contenido: SesionDemo[];
+  total: number;
+  pagina: number;
+  tamano: number;
+}

@@ -7,6 +7,7 @@ import {
   LogEventoPagina,
   MiembroResumen,
   Rol,
+  SesionDemoPagina,
   SolicitudEventoResumen,
   SolicitudResumen,
 } from './admin.types';
@@ -95,5 +96,11 @@ export class AdminService {
     if (filtros.desde) params = params.set('desde', filtros.desde);
     if (filtros.hasta) params = params.set('hasta', filtros.hasta);
     return this.http.get<LogEventoPagina>(`${this.base}/logs`, { params });
+  }
+
+  /** Consulta paginada de `GET /api/v1/sesiones-demo`. Solo administrador (lo comprueba el backend). */
+  listarSesionesDemo(filtros: { pagina?: number; tamano?: number } = {}): Observable<SesionDemoPagina> {
+    const params = new HttpParams().set('pagina', filtros.pagina ?? 0).set('tamano', filtros.tamano ?? 50);
+    return this.http.get<SesionDemoPagina>(`${this.base}/sesiones-demo`, { params });
   }
 }
