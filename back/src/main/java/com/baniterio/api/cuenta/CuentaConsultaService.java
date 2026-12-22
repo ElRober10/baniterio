@@ -110,7 +110,7 @@ public class CuentaConsultaService {
      */
     @Transactional(readOnly = true)
     public CuentaDetalle detalle(Long usuarioId, Long cuentaId, Integer anioPedido) {
-        Cuenta c = cuentas.findById(cuentaId).orElseThrow(CuentaNoEncontradaException::new);
+        Cuenta c = cuentas.findByIdAndPenaId(cuentaId, penaId()).orElseThrow(CuentaNoEncontradaException::new);
         boolean admin = permisos.esAdministrador(usuarioId);
         int anio = anioPedido != null ? anioPedido : c.getAnioActual();
         boolean esActual = anio == c.getAnioActual();
@@ -242,6 +242,7 @@ public class CuentaConsultaService {
 
     @Transactional(readOnly = true)
     public MovimientoCuenta movimiento(Long movId) {
-        return movimientos.findById(movId).orElseThrow(MovimientoNoEncontradoException::new);
+        return movimientos.findByIdAndCuenta_Pena_Id(movId, penaId())
+                .orElseThrow(MovimientoNoEncontradoException::new);
     }
 }

@@ -13,6 +13,13 @@ import org.springframework.data.repository.query.Param;
 public interface EventoRepository extends JpaRepository<Evento, Long> {
 
     /**
+     * Un evento de la peña del que pregunta, o vacío si no es suyo (aunque exista con
+     * ese id en otra peña). Único punto de acceso a un {@link Evento} por id: evita el
+     * IDOR de leer/editar el evento de otra peña adivinando su id.
+     */
+    java.util.Optional<Evento> findByIdAndPenaId(Long id, Long penaId);
+
+    /**
      * Listado de la peña con el orden de la sección Eventos:
      * <ol>
      *   <li>primero los que aún no han pasado (grupo 0), luego los pasados (grupo 1).

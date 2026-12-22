@@ -24,6 +24,7 @@ import com.baniterio.api.identidad.FichaBebidaRepository;
 import com.baniterio.api.identidad.MetodoPago;
 import com.baniterio.api.identidad.PagoDeclarado;
 import com.baniterio.api.identidad.PagoDeclaradoRepository;
+import com.baniterio.api.identidad.PenaPilotoService;
 import com.baniterio.api.identidad.Usuario;
 import com.baniterio.api.identidad.UsuarioRepository;
 import com.baniterio.api.identidad.VinculoFamiliarService;
@@ -56,12 +57,13 @@ public class PagoDeclaradoService {
     private final ServicioPermisos permisos;
     private final ApplicationEventPublisher publisher;
     private final com.baniterio.api.cuenta.MovimientoCuentaService movimientoCuenta;
+    private final PenaPilotoService pena;
 
     public PagoDeclaradoService(PagoDeclaradoRepository pagos, EventoRepository eventos,
             AsistenciaEventoRepository asistencias, FichaBebidaRepository fichas,
             UsuarioRepository usuarios, VinculoFamiliarService vinculoFamiliar,
             ServicioPermisos permisos, ApplicationEventPublisher publisher,
-            com.baniterio.api.cuenta.MovimientoCuentaService movimientoCuenta) {
+            com.baniterio.api.cuenta.MovimientoCuentaService movimientoCuenta, PenaPilotoService pena) {
         this.pagos = pagos;
         this.eventos = eventos;
         this.asistencias = asistencias;
@@ -71,6 +73,7 @@ public class PagoDeclaradoService {
         this.permisos = permisos;
         this.publisher = publisher;
         this.movimientoCuenta = movimientoCuenta;
+        this.pena = pena;
     }
 
     // ---- Peñista ----
@@ -154,7 +157,8 @@ public class PagoDeclaradoService {
     @Transactional(readOnly = true)
     public List<PagoDeclaradoPendiente> pendientes(Long adminId) {
         exigirAdmin(adminId);
-        return pagos.findByEstadoOrderByCreatedAtAsc(EstadoPagoDeclarado.PENDIENTE).stream()
+        return pagos.findByEstadoAndEvento_Pena_IdOrderByCreatedAtAsc(EstadoPagoDeclarado.PENDIENTE, pena.id())
+                .stream()
                 .map(this::aPendiente)
                 .toList();
     }
@@ -162,7 +166,8 @@ public class PagoDeclaradoService {
     @Transactional
     public void confirmar(Long adminId, Long pagoId) {
         exigirAdmin(adminId);
-        PagoDeclarado p = pagos.findById(pagoId).orElseThrow(PagoDeclaradoNoEncontradoException::new);
+        PagoDeclarado p = pagos.findByIdAndEvento_Pena_Id(pagoId, pena.id())
+                .orElseThrow(PagoDeclaradoNoEncontradoException::new);
         exigirPendiente(p);
         Usuario admin = usuarios.findById(adminId).orElseThrow();
         aplicarConfirmacion(p.getCubre(), p.getMetodoPago(), admin);
@@ -172,7 +177,8 @@ public class PagoDeclaradoService {
     @Transactional
     public void rechazar(Long adminId, Long pagoId) {
         exigirAdmin(adminId);
-        PagoDeclarado p = pagos.findById(pagoId).orElseThrow(PagoDeclaradoNoEncontradoException::new);
+        PagoDeclarado p = pagos.findByIdAndEvento_Pena_Id(pagoId, pena.id())
+                .orElseThrow(PagoDeclaradoNoEncontradoException::new);
         exigirPendiente(p);
         resolver(p, EstadoPagoDeclarado.RECHAZADA, usuarios.findById(adminId).orElseThrow());
         ponerEstado(p.getCubre(), EstadoPagoCuota.PENDIENTE_PAGO);
@@ -217,7 +223,7 @@ public class PagoDeclaradoService {
     // ---- Helpers ----
 
     private Evento cargarSanMiguel(Long eventoId) {
-        Evento e = eventos.findById(eventoId).orElseThrow(EventoNoEncontradoException::new);
+        Evento e = eventos.findByIdAndPenaId(eventoId, pena.id()).orElseThrow(EventoNoEncontradoException::new);
         if (!e.getCuenta().isLlevaFichaBebida()) {
             throw new EventoSinFichaException();
         }

@@ -16,6 +16,7 @@ import com.baniterio.api.identidad.FichaBebidaRepository;
 import com.baniterio.api.identidad.MovimientoCuenta;
 import com.baniterio.api.identidad.MovimientoCuentaRepository;
 import com.baniterio.api.identidad.OrigenMovimiento;
+import com.baniterio.api.identidad.PenaPilotoService;
 import com.baniterio.api.identidad.Usuario;
 import com.baniterio.api.identidad.UsuarioRepository;
 import org.springframework.stereotype.Service;
@@ -37,10 +38,12 @@ public class CuentaAdminService {
     private final UsuarioRepository usuarios;
     private final ServicioPermisos permisos;
     private final CuentaConsultaService consulta;
+    private final PenaPilotoService pena;
 
     public CuentaAdminService(CuentaRepository cuentas, MovimientoCuentaRepository movimientos,
             MovimientoCuentaService movimientoCuenta, FichaBebidaRepository fichas,
-            UsuarioRepository usuarios, ServicioPermisos permisos, CuentaConsultaService consulta) {
+            UsuarioRepository usuarios, ServicioPermisos permisos, CuentaConsultaService consulta,
+            PenaPilotoService pena) {
         this.cuentas = cuentas;
         this.movimientos = movimientos;
         this.movimientoCuenta = movimientoCuenta;
@@ -48,6 +51,11 @@ public class CuentaAdminService {
         this.usuarios = usuarios;
         this.permisos = permisos;
         this.consulta = consulta;
+        this.pena = pena;
+    }
+
+    private Long penaId() {
+        return pena.id();
     }
 
     /**
@@ -58,7 +66,7 @@ public class CuentaAdminService {
     @Transactional
     public CuentaDetalle cerrarAnio(Long adminId, Long cuentaId) {
         permisos.exigirAdmin(adminId, SinPermisoException::new);
-        Cuenta c = cuentas.findById(cuentaId).orElseThrow(CuentaNoEncontradaException::new);
+        Cuenta c = cuentas.findByIdAndPenaId(cuentaId, penaId()).orElseThrow(CuentaNoEncontradaException::new);
         int anioCerrado = c.getAnioActual();
         int anioNuevo = anioCerrado + 1;
         BigDecimal saldoFinal = movimientos.sumImporteAnio(cuentaId, anioCerrado);
@@ -85,7 +93,7 @@ public class CuentaAdminService {
     @Transactional
     public CuentaDetalle marcarTransferido(Long adminId, Long cuentaId) {
         permisos.exigirAdmin(adminId, SinPermisoException::new);
-        cuentas.findById(cuentaId).orElseThrow(CuentaNoEncontradaException::new);
+        cuentas.findByIdAndPenaId(cuentaId, penaId()).orElseThrow(CuentaNoEncontradaException::new);
         for (FichaBebida f : fichas.findByEstadoYCuenta(EstadoPagoCuota.CONFIRMADO_PENDIENTE_ENVIO, cuentaId)) {
             f.setEstadoPago(EstadoPagoCuota.CONFIRMADO_EN_CUENTA);
             f.setImportePendienteEnvio(null);
@@ -100,7 +108,7 @@ public class CuentaAdminService {
             String concepto, BigDecimal importe, LocalDate fecha, CategoriaMovimiento categoria,
             Long adelantadoPorId, String reciboArchivo) {
         permisos.exigirAdmin(adminId, SinPermisoException::new);
-        Cuenta c = cuentas.findById(cuentaId).orElseThrow(CuentaNoEncontradaException::new);
+        Cuenta c = cuentas.findByIdAndPenaId(cuentaId, penaId()).orElseThrow(CuentaNoEncontradaException::new);
         Usuario admin = usuarios.findById(adminId).orElseThrow();
         Usuario adelantadoPor = adelantadoPorId != null
                 ? usuarios.findById(adelantadoPorId).orElse(null) : null;
@@ -122,6 +130,7 @@ public class CuentaAdminService {
             Integer sudaderaCantidad, String sudaderaTalla, Boolean sudaderaConfirmada) {
         permisos.exigirAdmin(adminId, SinPermisoException::new);
         FichaBebida f = fichas.findByAsistenciaId(asistenciaId)
+                .filter(ficha -> ficha.getAsistencia().getEvento().getPena().getId().equals(penaId()))
                 .orElseThrow(MovimientoNoEncontradoException::new);
         Usuario admin = usuarios.findById(adminId).orElseThrow();
         Evento e = f.getAsistencia().getEvento();
@@ -167,7 +176,8 @@ public class CuentaAdminService {
     @Transactional
     public CuentaDetalle borrarMovimiento(Long adminId, Long movId) {
         permisos.exigirAdmin(adminId, SinPermisoException::new);
-        MovimientoCuenta m = movimientos.findById(movId).orElseThrow(MovimientoNoEncontradoException::new);
+        MovimientoCuenta m = movimientos.findByIdAndCuenta_Pena_Id(movId, penaId())
+                .orElseThrow(MovimientoNoEncontradoException::new);
         if (!m.getOrigen().esManual()) {
             throw new MovimientoNoManualException();
         }
@@ -179,7 +189,8 @@ public class CuentaAdminService {
     @Transactional
     public void guardarRecibo(Long adminId, Long movId, String reciboArchivo) {
         permisos.exigirAdmin(adminId, SinPermisoException::new);
-        MovimientoCuenta m = movimientos.findById(movId).orElseThrow(MovimientoNoEncontradoException::new);
+        MovimientoCuenta m = movimientos.findByIdAndCuenta_Pena_Id(movId, penaId())
+                .orElseThrow(MovimientoNoEncontradoException::new);
         movimientoCuenta.ponerRecibo(m, reciboArchivo);
     }
 }

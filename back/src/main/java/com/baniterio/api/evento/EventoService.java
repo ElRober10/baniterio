@@ -96,7 +96,7 @@ public class EventoService {
     }
 
     Evento cargar(Long eventoId) {
-        return eventos.findById(eventoId).orElseThrow(EventoNoEncontradoException::new);
+        return eventos.findByIdAndPenaId(eventoId, penaId()).orElseThrow(EventoNoEncontradoException::new);
     }
 
     /**

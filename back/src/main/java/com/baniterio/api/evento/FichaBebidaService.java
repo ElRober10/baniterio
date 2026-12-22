@@ -18,6 +18,7 @@ import com.baniterio.api.identidad.Evento;
 import com.baniterio.api.identidad.EventoRepository;
 import com.baniterio.api.identidad.FichaBebida;
 import com.baniterio.api.identidad.FichaBebidaRepository;
+import com.baniterio.api.identidad.PenaPilotoService;
 import com.baniterio.api.identidad.TipoBebida;
 import com.baniterio.api.identidad.UsuarioRepository;
 import com.baniterio.api.identidad.VinculoFamiliarService;
@@ -41,12 +42,13 @@ public class FichaBebidaService {
     private final BebidaService bebidaService;
     private final VinculoFamiliarService vinculoFamiliar;
     private final PagoDeclaradoService pagoDeclarado;
+    private final PenaPilotoService pena;
 
     public FichaBebidaService(AsistenciaEventoRepository asistencias, FichaBebidaRepository fichas,
                               BebidaRepository bebidas, EventoRepository eventos,
                               UsuarioRepository usuarios, BebidaService bebidaService,
                               VinculoFamiliarService vinculoFamiliar,
-                              PagoDeclaradoService pagoDeclarado) {
+                              PagoDeclaradoService pagoDeclarado, PenaPilotoService pena) {
         this.asistencias = asistencias;
         this.fichas = fichas;
         this.bebidas = bebidas;
@@ -55,6 +57,7 @@ public class FichaBebidaService {
         this.bebidaService = bebidaService;
         this.vinculoFamiliar = vinculoFamiliar;
         this.pagoDeclarado = pagoDeclarado;
+        this.pena = pena;
     }
 
     /**
@@ -101,7 +104,7 @@ public class FichaBebidaService {
     /** Recalcula el importe de la cuota (no la modalidad) de todas las fichas de un evento. */
     @Transactional
     public void recalcularCuotas(Long eventoId) {
-        Evento e = eventos.findById(eventoId).orElseThrow(EventoNoEncontradoException::new);
+        Evento e = eventos.findByIdAndPenaId(eventoId, pena.id()).orElseThrow(EventoNoEncontradoException::new);
         var cuotas = cuotasDe(e);
         for (FichaBebida f : fichas.findByEventoId(eventoId)) {
             var calc = CalculadoraCuota.calcular(cuotas, f.isEmbarazada(),
@@ -117,7 +120,7 @@ public class FichaBebidaService {
     }
 
     private Evento cargarConFicha(Long eventoId) {
-        Evento e = eventos.findById(eventoId).orElseThrow(EventoNoEncontradoException::new);
+        Evento e = eventos.findByIdAndPenaId(eventoId, pena.id()).orElseThrow(EventoNoEncontradoException::new);
         if (!e.getCuenta().isLlevaFichaBebida()) {
             throw new EventoSinFichaException();
         }

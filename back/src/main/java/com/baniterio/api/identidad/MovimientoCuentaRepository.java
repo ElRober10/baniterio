@@ -16,6 +16,13 @@ public interface MovimientoCuentaRepository extends JpaRepository<MovimientoCuen
 
     Optional<MovimientoCuenta> findByFichaAsistenciaIdAndOrigen(Long fichaAsistenciaId, OrigenMovimiento origen);
 
+    /**
+     * Un movimiento de una cuenta de la peña del que pregunta, o vacío si su cuenta es
+     * de otra peña. Evita el IDOR de borrar/editar el movimiento de otra peña
+     * adivinando su id.
+     */
+    Optional<MovimientoCuenta> findByIdAndCuenta_Pena_Id(Long id, Long penaId);
+
     boolean existsByFichaAsistenciaIdAndOrigen(Long fichaAsistenciaId, OrigenMovimiento origen);
 
     @Query("select coalesce(sum(m.importe), 0) from MovimientoCuenta m where m.cuenta.id = :cuentaId")

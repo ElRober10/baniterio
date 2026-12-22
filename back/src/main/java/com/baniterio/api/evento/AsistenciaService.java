@@ -118,7 +118,7 @@ public class AsistenciaService {
     }
 
     private Evento cargar(Long eventoId) {
-        return eventos.findById(eventoId).orElseThrow(EventoNoEncontradoException::new);
+        return eventos.findByIdAndPenaId(eventoId, pena.id()).orElseThrow(EventoNoEncontradoException::new);
     }
 
     /** Un evento sigue "en juego" mientras su fecha de inicio no haya pasado. */
