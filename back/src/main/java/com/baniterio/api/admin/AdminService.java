@@ -136,7 +136,7 @@ public class AdminService {
     @Transactional
     public AprobarResponse aprobarSolicitud(Long solicitudId, Long adminId) {
         // No filtramos "no existe" vs "ya resuelta": ambos devuelven 409.
-        SolicitudIngreso sol = solicitudes.findById(solicitudId)
+        SolicitudIngreso sol = solicitudes.findByIdAndPenaId(solicitudId, penaId())
                 .orElseThrow(SolicitudYaResueltaException::new);
         if (sol.getEstado() != EstadoSolicitud.PENDIENTE) {
             throw new SolicitudYaResueltaException();
@@ -197,7 +197,7 @@ public class AdminService {
 
     @Transactional
     public void rechazarSolicitud(Long solicitudId, Long adminId, String motivo) {
-        SolicitudIngreso sol = solicitudes.findById(solicitudId)
+        SolicitudIngreso sol = solicitudes.findByIdAndPenaId(solicitudId, penaId())
                 .orElseThrow(SolicitudYaResueltaException::new);
         if (sol.getEstado() != EstadoSolicitud.PENDIENTE) {
             throw new SolicitudYaResueltaException();
